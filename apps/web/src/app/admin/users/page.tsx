@@ -157,7 +157,7 @@ export default function AdminUsersPage() {
           <div className="space-y-4">
             <ErrorState
               title="Unable to load users"
-              description="Ensure you are signed in as ADMIN or SUPER_ADMIN."
+              description="Ensure you are signed in as SUPER_ADMIN."
               onRetry={() => void refetch()}
             />
             <div className="flex justify-center">

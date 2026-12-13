@@ -126,6 +126,32 @@ export default function AdminFrontDeskPage() {
           </button>
         </div>
 
+        {/* KPI Summary Cards */}
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <p className="text-xs text-muted-foreground">Total Guests</p>
+            <p className="mt-1.5 text-2xl font-extrabold">{guests.length}</p>
+          </div>
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <p className="text-xs text-muted-foreground">Checked In</p>
+            <p className="mt-1.5 text-2xl font-extrabold text-emerald-400">
+              {guests.filter((g) => g.booking?.status === 'CHECKED_IN').length}
+            </p>
+          </div>
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <p className="text-xs text-muted-foreground">Confirmed / Pending</p>
+            <p className="mt-1.5 text-2xl font-extrabold text-primary">
+              {guests.filter((g) => g.booking?.status === 'CONFIRMED' || g.booking?.status === 'PENDING').length}
+            </p>
+          </div>
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <p className="text-xs text-muted-foreground">Primary Guests</p>
+            <p className="mt-1.5 text-2xl font-extrabold text-blue-400">
+              {guests.filter((g) => g.isPrimary).length}
+            </p>
+          </div>
+        </div>
+
         <label className="relative flex w-full max-w-sm items-center">
           <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted-foreground" />
           <input
@@ -142,7 +168,7 @@ export default function AdminFrontDeskPage() {
           <div className="space-y-4">
             <ErrorState
               title="Unable to load front desk guests"
-              description="Ensure you are signed in as ADMIN or SUPER_ADMIN."
+              description="Ensure you are signed in as SUPER_ADMIN."
               onRetry={() => void refetch()}
             />
             <div className="flex justify-center">

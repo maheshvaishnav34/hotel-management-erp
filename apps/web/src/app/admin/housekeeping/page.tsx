@@ -103,6 +103,32 @@ export default function AdminHousekeepingPage() {
           </button>
         </div>
 
+        {/* KPI Summary Cards */}
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <p className="text-xs text-muted-foreground">Total Tasks</p>
+            <p className="mt-1.5 text-2xl font-extrabold">{tasks.length}</p>
+          </div>
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <p className="text-xs text-muted-foreground">Pending</p>
+            <p className="mt-1.5 text-2xl font-extrabold text-amber-400">
+              {tasks.filter((t) => t.status === 'PENDING').length}
+            </p>
+          </div>
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <p className="text-xs text-muted-foreground">In Progress</p>
+            <p className="mt-1.5 text-2xl font-extrabold text-primary">
+              {tasks.filter((t) => t.status === 'IN_PROGRESS').length}
+            </p>
+          </div>
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <p className="text-xs text-muted-foreground">Verified / Done</p>
+            <p className="mt-1.5 text-2xl font-extrabold text-emerald-400">
+              {tasks.filter((t) => t.status === 'COMPLETED' || t.status === 'VERIFIED').length}
+            </p>
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="relative flex w-full max-w-sm items-center">
             <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted-foreground" />
@@ -138,7 +164,7 @@ export default function AdminHousekeepingPage() {
           <div className="space-y-4">
             <ErrorState
               title="Unable to load housekeeping & maintenance"
-              description="Ensure you are signed in as ADMIN or SUPER_ADMIN."
+              description="Ensure you are signed in as SUPER_ADMIN."
               onRetry={() => void refetch()}
             />
             <div className="flex justify-center">

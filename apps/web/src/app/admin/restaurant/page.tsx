@@ -103,6 +103,32 @@ export default function AdminRestaurantPage() {
           </button>
         </div>
 
+        {/* KPI Summary Cards */}
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <p className="text-xs text-muted-foreground">Total Orders</p>
+            <p className="mt-1.5 text-2xl font-extrabold">{orders.length}</p>
+          </div>
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <p className="text-xs text-muted-foreground">Preparing</p>
+            <p className="mt-1.5 text-2xl font-extrabold text-amber-400">
+              {orders.filter((o) => o.status === 'PREPARING' || o.status === 'NEW').length}
+            </p>
+          </div>
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <p className="text-xs text-muted-foreground">Ready / Served</p>
+            <p className="mt-1.5 text-2xl font-extrabold text-emerald-400">
+              {orders.filter((o) => o.status === 'READY' || o.status === 'SERVED').length}
+            </p>
+          </div>
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <p className="text-xs text-muted-foreground">POS Total</p>
+            <p className="mt-1.5 text-2xl font-extrabold text-primary">
+              ₹{orders.reduce((s, o) => s + Number(o.totalAmount || 0), 0).toLocaleString('en-IN')}
+            </p>
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="relative flex w-full max-w-sm items-center">
             <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted-foreground" />
@@ -138,7 +164,7 @@ export default function AdminRestaurantPage() {
           <div className="space-y-4">
             <ErrorState
               title="Unable to load restaurant orders"
-              description="Ensure you are signed in as ADMIN or SUPER_ADMIN."
+              description="Ensure you are signed in as SUPER_ADMIN."
               onRetry={() => void refetch()}
             />
             <div className="flex justify-center">

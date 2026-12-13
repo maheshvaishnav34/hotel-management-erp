@@ -126,6 +126,32 @@ export default function AdminInventoryPage() {
           </button>
         </div>
 
+        {/* KPI Summary Cards */}
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <p className="text-xs text-muted-foreground">Total Products</p>
+            <p className="mt-1.5 text-2xl font-extrabold">{products.length}</p>
+          </div>
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <p className="text-xs text-muted-foreground">In Stock</p>
+            <p className="mt-1.5 text-2xl font-extrabold text-emerald-400">
+              {products.filter((p) => p.quantity > p.minStock).length}
+            </p>
+          </div>
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <p className="text-xs text-muted-foreground">Low Stock Alerts</p>
+            <p className="mt-1.5 text-2xl font-extrabold text-amber-400">
+              {products.filter((p) => p.quantity <= p.minStock).length}
+            </p>
+          </div>
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <p className="text-xs text-muted-foreground">Total Stock Units</p>
+            <p className="mt-1.5 text-2xl font-extrabold text-primary">
+              {products.reduce((s, p) => s + Number(p.quantity || 0), 0)}
+            </p>
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="relative flex w-full max-w-sm items-center">
             <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted-foreground" />
@@ -165,7 +191,7 @@ export default function AdminInventoryPage() {
           <div className="space-y-4">
             <ErrorState
               title="Unable to load inventory"
-              description="Ensure you are signed in as ADMIN or SUPER_ADMIN."
+              description="Ensure you are signed in as SUPER_ADMIN."
               onRetry={() => void refetch()}
             />
             <div className="flex justify-center">
