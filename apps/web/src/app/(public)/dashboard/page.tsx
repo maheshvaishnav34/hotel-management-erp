@@ -25,8 +25,8 @@ interface MyBooking {
   id: string;
   bookingRef?: string;
   status: string;
-  checkInDate: string;
-  checkOutDate: string;
+  checkIn: string;
+  checkOut: string;
   totalAmount?: number | string;
   hotel?: { name: string; city?: string };
 }
@@ -47,7 +47,7 @@ export default function CustomerDashboardPage() {
 
     const apiUrl =
       process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
-    fetchWithAuth(`${apiUrl}/bookings/me`)
+    fetchWithAuth(`${apiUrl}/bookings/my`)
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
         setBookings(Array.isArray(data) ? data : data?.items ?? []);
@@ -190,8 +190,8 @@ export default function CustomerDashboardPage() {
                       </p>
                       <p className="text-xs text-zinc-400">
                         {b.bookingRef ?? b.id} ·{' '}
-                        {new Date(b.checkInDate).toLocaleDateString()} →{' '}
-                        {new Date(b.checkOutDate).toLocaleDateString()}
+                        {new Date(b.checkIn).toLocaleDateString()} →{' '}
+                        {new Date(b.checkOut).toLocaleDateString()}
                       </p>
                     </div>
                     <div className="flex items-center gap-3">

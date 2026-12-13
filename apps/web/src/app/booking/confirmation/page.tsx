@@ -21,12 +21,20 @@ export default async function BookingConfirmationPage({ searchParams }: Confirma
               Your reservation reference is{' '}
               <span className="font-mono font-bold text-foreground">{ref ?? 'STY-8A4F2C'}</span>.
             </p>
-            <Link
-              href="/hotels"
-              className="inline-block rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
-            >
-              Browse More Stays
-            </Link>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Link
+                href="/my-bookings"
+                className="inline-block rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground transition hover:opacity-90"
+              >
+                View My Bookings
+              </Link>
+              <Link
+                href="/hotels"
+                className="inline-block rounded-xl border px-6 py-3 text-sm font-semibold text-foreground transition hover:bg-muted"
+              >
+                Browse More Stays
+              </Link>
+            </div>
           </div>
         </MainContainer>
       </section>

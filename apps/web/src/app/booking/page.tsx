@@ -1,12 +1,33 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MainLayout } from '@/components/layout/main-layout';
 import { MainContainer } from '@/components/layout/main-container';
+import { getStoredUser } from '@/lib/auth-client';
+
+interface LiveRoom {
+  id: string;
+  name: string;
+  basePrice: number | string;
+}
+
+interface LiveHotel {
+  id: string;
+  name: string;
+  city: string;
+  rooms: LiveRoom[];
+}
 
 export default function BookingPage() {
   const router = useRouter();
+  const apiUrl =
+    process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
+
+  const [hotels, setHotels] = useState<LiveHotel[]>([]);
+  const [selectedHotelId, setSelectedHotelId] = useState('');
+  const [selectedRoomId, setSelectedRoomId] = useState('');
+  const [checkInDate, setCheckInDate] = useState('2026-12-20');
   const [nights, setNights] = useState(2);
   const [roomsCount, setRoomsCount] = useState(1);
   const [couponCode, setCouponCode] = useState('');
@@ -14,15 +35,81 @@ export default function BookingPage() {
   const [guestEmail, setGuestEmail] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
 
-  const roomPrice = 6499;
+  useEffect(() => {
+    const user = getStoredUser();
+    if (user) {
+      setGuestName((prev) => prev || user.fullName || '');
+      setGuestEmail((prev) => prev || user.email || '');
+    }
+
+    fetch(`${apiUrl}/hotels/search`)
+      .then((res) => (res.ok ? res.json() : { items: [] }))
+      .then((data) => {
+        const list: LiveHotel[] = data?.items ?? [];
+        setHotels(list);
+        const firstHotel = list[0];
+        if (firstHotel) {
+          setSelectedHotelId(firstHotel.id);
+          const firstRoom = firstHotel.rooms?.[0];
+          if (firstRoom) {
+            setSelectedRoomId(firstRoom.id);
+          }
+        }
+      })
+      .catch(() => setHotels([]));
+  }, [apiUrl]);
+
+  const currentHotel = useMemo(
+    () => hotels.find((h) => h.id === selectedHotelId) ?? hotels[0],
+    [hotels, selectedHotelId],
+  );
+  const availableRooms = currentHotel?.rooms ?? [];
+  const currentRoom = useMemo(
+    () =>
+      availableRooms.find((r) => r.id === selectedRoomId) ?? availableRooms[0],
+    [availableRooms, selectedRoomId],
+  );
+
+  const roomPrice = currentRoom ? Number(currentRoom.basePrice) : 6499;
   const subtotal = roomPrice * nights * roomsCount;
-  const discount = couponCode.trim().toUpperCase() === 'COAST20' ? Math.round(subtotal * 0.2) : 0;
+  const discount =
+    couponCode.trim().toUpperCase() === 'COAST20'
+      ? Math.round(subtotal * 0.2)
+      : 0;
   const taxes = Math.round((subtotal - discount) * 0.12);
   const finalTotal = subtotal - discount + taxes;
 
   function handleProceed(e: React.FormEvent) {
     e.preventDefault();
     if (!acceptedTerms) return;
+
+    const checkIn = new Date(checkInDate);
+    const checkOut = new Date(checkIn.getTime() + nights * 86400000);
+
+    if (typeof window !== 'undefined' && currentHotel && currentRoom) {
+      sessionStorage.setItem(
+        'pending_booking',
+        JSON.stringify({
+          hotelId: currentHotel.id,
+          hotelName: currentHotel.name,
+          roomId: currentRoom.id,
+          roomName: currentRoom.name,
+          checkIn: checkIn.toISOString(),
+          checkOut: checkOut.toISOString(),
+          roomsCount,
+          couponCode: couponCode.trim() || undefined,
+          guests: [
+            {
+              fullName: guestName.trim() || 'Guest',
+              email: guestEmail.trim() || undefined,
+              isPrimary: true,
+            },
+          ],
+          finalTotal,
+        }),
+      );
+    }
+
     router.push(`/checkout?total=${finalTotal}`);
   }
 
@@ -30,38 +117,107 @@ export default function BookingPage() {
     <MainLayout>
       <section className="py-12">
         <MainContainer className="grid gap-8 lg:grid-cols-[1fr_380px]">
-          <form onSubmit={handleProceed} className="space-y-6 rounded-2xl border bg-background p-6 shadow-sm">
-            <h1 className="text-2xl font-bold">Complete Your Booking</h1>
+          <form
+            onSubmit={handleProceed}
+            className="space-y-6 rounded-2xl border bg-[#111610] p-6 shadow-sm"
+          >
+            <h1 className="text-2xl font-bold text-white">
+              Complete Your Booking
+            </h1>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            {hotels.length > 0 && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase">
+                    Hotel
+                  </label>
+                  <select
+                    value={currentHotel?.id ?? ''}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setSelectedHotelId(nextId);
+                      const found = hotels.find((h) => h.id === nextId);
+                      setSelectedRoomId(found?.rooms?.[0]?.id ?? '');
+                    }}
+                    className="w-full rounded-lg border px-3.5 py-2.5 text-sm outline-none focus:border-primary"
+                  >
+                    {hotels.map((h) => (
+                      <option key={h.id} value={h.id}>
+                        {h.name} ({h.city})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase">
+                    Room Category
+                  </label>
+                  <select
+                    value={currentRoom?.id ?? ''}
+                    onChange={(e) => setSelectedRoomId(e.target.value)}
+                    className="w-full rounded-lg border px-3.5 py-2.5 text-sm outline-none focus:border-primary"
+                  >
+                    {availableRooms.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name} (₹{Number(r.basePrice).toLocaleString('en-IN')})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase">Nights</label>
+                <label className="mb-1 block text-xs font-semibold uppercase">
+                  Check-In Date
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={checkInDate}
+                  onChange={(e) => setCheckInDate(e.target.value)}
+                  className="w-full rounded-lg border px-3.5 py-2.5 text-sm outline-none focus:border-primary"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase">
+                  Nights
+                </label>
                 <input
                   type="number"
                   min={1}
                   max={30}
                   value={nights}
-                  onChange={(e) => setNights(Math.max(1, Number(e.target.value)))}
+                  onChange={(e) =>
+                    setNights(Math.max(1, Number(e.target.value)))
+                  }
                   className="w-full rounded-lg border px-3.5 py-2.5 text-sm outline-none focus:border-primary"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase">Rooms</label>
+                <label className="mb-1 block text-xs font-semibold uppercase">
+                  Rooms
+                </label>
                 <input
                   type="number"
                   min={1}
                   max={5}
                   value={roomsCount}
-                  onChange={(e) => setRoomsCount(Math.max(1, Number(e.target.value)))}
+                  onChange={(e) =>
+                    setRoomsCount(Math.max(1, Number(e.target.value)))
+                  }
                   className="w-full rounded-lg border px-3.5 py-2.5 text-sm outline-none focus:border-primary"
                 />
               </div>
             </div>
 
-            <div className="space-y-4 border-t pt-5">
+            <div className="space-y-4 border-t border-white/10 pt-5">
               <h2 className="text-lg font-semibold">Guest Details</h2>
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase">Primary Guest Name</label>
+                <label className="mb-1 block text-xs font-semibold uppercase">
+                  Primary Guest Name
+                </label>
                 <input
                   type="text"
                   required
@@ -72,7 +228,9 @@ export default function BookingPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase">Email</label>
+                <label className="mb-1 block text-xs font-semibold uppercase">
+                  Email
+                </label>
                 <input
                   type="email"
                   required
@@ -84,8 +242,10 @@ export default function BookingPage() {
               </div>
             </div>
 
-            <div className="space-y-2 border-t pt-5">
-              <label className="block text-xs font-semibold uppercase">Promo / Coupon Code</label>
+            <div className="space-y-2 border-t border-white/10 pt-5">
+              <label className="block text-xs font-semibold uppercase">
+                Promo / Coupon Code
+              </label>
               <input
                 type="text"
                 value={couponCode}
@@ -108,23 +268,24 @@ export default function BookingPage() {
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+              className="w-full rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground transition hover:opacity-90 lime-glow"
             >
               Proceed to Checkout
             </button>
           </form>
 
-          <aside className="h-fit space-y-4 rounded-2xl border bg-muted/30 p-6">
+          <aside className="h-fit space-y-4 rounded-2xl border bg-[#111610] p-6">
             <h2 className="text-lg font-semibold">Price Breakdown</h2>
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">
-                  ₹{roomPrice.toLocaleString('en-IN')} &times; {nights} nights &times; {roomsCount} room
+                  ₹{roomPrice.toLocaleString('en-IN')} &times; {nights} nights
+                  &times; {roomsCount} room
                 </span>
                 <span>₹{subtotal.toLocaleString('en-IN')}</span>
               </div>
               {discount > 0 ? (
-                <div className="flex justify-between text-emerald-600">
+                <div className="flex justify-between text-emerald-400">
                   <span>Coupon Discount</span>
                   <span>-₹{discount.toLocaleString('en-IN')}</span>
                 </div>
@@ -133,9 +294,11 @@ export default function BookingPage() {
                 <span className="text-muted-foreground">Taxes (12% GST)</span>
                 <span>₹{taxes.toLocaleString('en-IN')}</span>
               </div>
-              <div className="flex justify-between border-t pt-3 text-base font-bold">
+              <div className="flex justify-between border-t border-white/10 pt-3 text-base font-bold">
                 <span>Final Total</span>
-                <span>₹{finalTotal.toLocaleString('en-IN')}</span>
+                <span className="text-primary">
+                  ₹{finalTotal.toLocaleString('en-IN')}
+                </span>
               </div>
             </div>
           </aside>
