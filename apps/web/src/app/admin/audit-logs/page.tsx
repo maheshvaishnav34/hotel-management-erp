@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Clock, FileText, RefreshCw, Search, User } from 'lucide-react';
+import { Clock, Download, FileText, RefreshCw, Search, ShieldCheck, User } from 'lucide-react';
 import { fetchWithAuth } from '@/lib/auth-client';
 import { AdminShell } from '@/components/admin/admin-shell';
 import { LoadingState } from '@/components/shared/loading-state';
@@ -47,6 +47,40 @@ export default function AdminAuditLogsPage() {
     });
   }, [data, search, entityFilter]);
 
+  const stats = useMemo(() => {
+    const list = data?.items ?? [];
+    const todayPrefix = new Date().toISOString().slice(0, 10);
+    return {
+      total: list.length,
+      today: list.filter((l) => l.createdAt.startsWith(todayPrefix)).length,
+      users: list.filter((l) => l.entityType === 'User').length,
+      bookings: list.filter((l) => l.entityType === 'Booking').length,
+    };
+  }, [data]);
+
+  const exportCsv = () => {
+    const header = ['Action', 'Entity Type', 'Entity ID', 'Performed By', 'Email', 'Timestamp'];
+    const rows = logs.map((l) =>
+      [
+        l.action,
+        l.entityType,
+        l.entityId,
+        `"${(l.user?.fullName ?? 'System').replace(/"/g, '""')}"`,
+        l.user?.email ?? '',
+        new Date(l.createdAt).toISOString(),
+      ].join(','),
+    );
+    const blob = new Blob([[header.join(','), ...rows].join('\n')], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'audit-logs.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <AdminShell>
       <div className="space-y-6">
@@ -57,14 +91,57 @@ export default function AdminAuditLogsPage() {
               Track administrative actions, approvals, bookings, payments, and user changes with timestamps.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="inline-flex items-center gap-2 rounded-xl border bg-background px-3.5 py-2 text-sm font-medium hover:bg-muted"
-          >
-            <RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={exportCsv}
+              disabled={logs.length === 0}
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            >
+              <Download className="h-4 w-4" />
+              <span>Export CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              className="inline-flex items-center gap-2 rounded-xl border bg-background px-3.5 py-2 text-sm font-medium hover:bg-muted"
+            >
+              <RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+          </div>
+        </div>
+
+        {/* KPI Cards */}
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>Total Logs</span>
+              <FileText className="h-4 w-4 text-primary" />
+            </div>
+            <p className="mt-2 text-2xl font-extrabold">{stats.total}</p>
+          </div>
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>Today&apos;s Events</span>
+              <Clock className="h-4 w-4 text-primary" />
+            </div>
+            <p className="mt-2 text-2xl font-extrabold text-primary">{stats.today}</p>
+          </div>
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>User / Auth Events</span>
+              <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            </div>
+            <p className="mt-2 text-2xl font-extrabold text-emerald-400">{stats.users}</p>
+          </div>
+          <div className="rounded-2xl border bg-[#111610] p-4">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>Booking Events</span>
+              <User className="h-4 w-4 text-blue-400" />
+            </div>
+            <p className="mt-2 text-2xl font-extrabold text-blue-400">{stats.bookings}</p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -102,7 +179,7 @@ export default function AdminAuditLogsPage() {
           <div className="space-y-4">
             <ErrorState
               title="Unable to load audit logs"
-              description="Ensure you are signed in as ADMIN or SUPER_ADMIN."
+              description="Ensure you are signed in as SUPER_ADMIN."
               onRetry={() => void refetch()}
             />
             <div className="flex justify-center">

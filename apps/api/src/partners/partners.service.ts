@@ -29,7 +29,7 @@ export class PartnersService {
       starRating?: number;
     },
   ) {
-    return this.prisma.hotel.create({
+    const hotel = await this.prisma.hotel.create({
       data: {
         ownerId,
         name: dto.name,
@@ -42,6 +42,14 @@ export class PartnersService {
         status: HotelStatus.PENDING_APPROVAL,
       },
     });
+    try {
+      await this.prisma.auditLog?.create({
+        data: { userId: ownerId, action: 'HOTEL_ONBOARDED', entityType: 'Hotel', entityId: hotel.id },
+      });
+    } catch {
+      // non-fatal
+    }
+    return hotel;
   }
 
   async listMyHotels(ownerId: string) {

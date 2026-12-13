@@ -111,7 +111,7 @@ export class BookingsService {
       );
       const bookingRef = `STY-${randomBytes(3).toString('hex').toUpperCase()}`;
 
-      return tx.booking.create({
+      const booking = await tx.booking.create({
         data: {
           bookingRef,
           userId,
@@ -146,6 +146,16 @@ export class BookingsService {
           guests: true,
         },
       });
+
+      try {
+        await tx.auditLog?.create({
+          data: { userId, action: 'BOOKING_CREATED', entityType: 'Booking', entityId: booking.id },
+        });
+      } catch {
+        // non-fatal
+      }
+
+      return booking;
     });
   }
 
@@ -165,9 +175,19 @@ export class BookingsService {
       throw new NotFoundException('Booking not found');
     }
 
-    return this.prisma.booking.update({
+    const updated = await this.prisma.booking.update({
       where: { id: booking.id },
       data: { status: BookingStatus.CANCELLED },
     });
+
+    try {
+      await this.prisma.auditLog?.create({
+        data: { userId, action: 'BOOKING_CANCELLED', entityType: 'Booking', entityId: booking.id },
+      });
+    } catch {
+      // non-fatal
+    }
+
+    return updated;
   }
 }

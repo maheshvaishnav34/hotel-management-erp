@@ -54,6 +54,14 @@ export class AuthService {
     const accessToken = await this.signAccessToken(user.id, user.email, user.role);
     const refreshToken = await this.createRefreshSession(user.id);
 
+    try {
+      await this.prisma.auditLog?.create({
+        data: { userId: user.id, action: 'USER_REGISTERED', entityType: 'User', entityId: user.id },
+      });
+    } catch {
+      // non-fatal
+    }
+
     return {
       accessToken,
       refreshToken,
@@ -103,6 +111,14 @@ export class AuthService {
 
     const accessToken = await this.signAccessToken(user.id, user.email, user.role);
     const refreshToken = await this.createRefreshSession(user.id);
+
+    try {
+      await this.prisma.auditLog?.create({
+        data: { userId: user.id, action: 'USER_LOGIN', entityType: 'User', entityId: user.id },
+      });
+    } catch {
+      // non-fatal
+    }
 
     return {
       accessToken,
