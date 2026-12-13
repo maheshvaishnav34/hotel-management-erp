@@ -41,13 +41,20 @@ async function main() {
     },
   });
 
+  const maheshAdminHash = await bcrypt.hash('Oryou@2026', 12);
   await prisma.user.upsert({
-    where: { email: 'admin@stayease.example.com' },
-    update: {},
+    where: { email: 'mahesh@oryou.in' },
+    update: {
+      fullName: 'Mahesh Vaishnav',
+      passwordHash: maheshAdminHash,
+      role: UserRole.SUPER_ADMIN,
+      isActive: true,
+      isEmailVerified: true,
+    },
     create: {
-      email: 'admin@stayease.example.com',
-      fullName: 'Super Admin',
-      passwordHash,
+      email: 'mahesh@oryou.in',
+      fullName: 'Mahesh Vaishnav',
+      passwordHash: maheshAdminHash,
       role: UserRole.SUPER_ADMIN,
       isEmailVerified: true,
     },
