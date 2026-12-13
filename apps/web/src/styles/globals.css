@@ -1,0 +1,102 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 100 20% 4%;
+    --foreground: 90 20% 96%;
+    --card: 105 16% 8%;
+    --card-foreground: 90 20% 96%;
+    --primary: 74 100% 50%;
+    --primary-foreground: 100 20% 4%;
+    --secondary: 105 14% 12%;
+    --secondary-foreground: 90 20% 96%;
+    --muted: 105 12% 13%;
+    --muted-foreground: 95 10% 62%;
+    --accent: 74 100% 50%;
+    --accent-foreground: 100 20% 4%;
+    --border: 105 12% 18%;
+    --input: 105 12% 18%;
+    --ring: 74 100% 50%;
+    --radius: 0.75rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply overflow-x-hidden bg-background text-foreground antialiased selection:bg-[#C6FF00] selection:text-[#090C08];
+  }
+
+  input,
+  textarea,
+  select {
+    @apply bg-background text-white placeholder:text-zinc-400;
+  }
+
+  option {
+    background-color: #111610;
+    color: #ffffff;
+  }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #090C08 !important;
+    transition: background-color 5000s ease-in-out 0s;
+  }
+}
+
+@keyframes float-slow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-float-slow {
+  animation: float-slow 5s ease-in-out infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 6s ease-in-out infinite;
+}
+
+.animate-fade-up {
+  animation: fade-up 0.6s ease-out both;
+}
+
+.lime-glow {
+  box-shadow: 0 0 28px -4px rgba(198, 255, 0, 0.45);
+}

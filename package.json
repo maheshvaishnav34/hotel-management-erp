@@ -1,0 +1,31 @@
+{
+  "name": "hotel-booking-platform",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:web": "pnpm --filter @hotel/web dev",
+    "dev:api": "pnpm --filter @hotel/api start:dev",
+    "build": "pnpm -r build",
+    "build:web": "pnpm --filter @hotel/web build",
+    "build:api": "pnpm --filter @hotel/api build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,css}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,css}\"",
+    "db:generate": "pnpm --filter @hotel/api db:generate",
+    "db:migrate": "pnpm --filter @hotel/api db:migrate",
+    "db:studio": "pnpm --filter @hotel/api db:studio",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}
