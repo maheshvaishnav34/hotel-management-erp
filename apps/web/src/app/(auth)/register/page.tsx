@@ -2,13 +2,16 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { registerSchema, type RegisterInput } from '@hotel/validation';
+import { getDashboardPathForRole, saveAuthSession, type StoredAuthUser } from '@/lib/auth-client';
 import { MainLayout } from '@/components/layout/main-layout';
 import { MainContainer } from '@/components/layout/main-container';
 
 export default function RegisterPage() {
+  const router = useRouter();
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const {
     register,
@@ -23,12 +26,25 @@ export default function RegisterPage() {
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1'}/auth/register`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
-      const json = (await res.json()) as { message?: string | string[] };
+      const json = (await res.json()) as {
+        accessToken?: string;
+        user?: StoredAuthUser;
+        message?: string | string[];
+      };
+
+      if (res.ok && json.accessToken && json.user) {
+        saveAuthSession(json.accessToken, json.user);
+        router.push(getDashboardPathForRole(json.user.role));
+        router.refresh();
+        return;
+      }
+
       const msg = Array.isArray(json.message) ? json.message.join(', ') : json.message;
-      setStatusMessage(msg ?? (res.ok ? 'Account created. Verify OTP.' : 'Registration failed.'));
+      setStatusMessage(msg ?? 'Registration failed.');
     } catch {
       setStatusMessage('Unable to reach authentication server.');
     }

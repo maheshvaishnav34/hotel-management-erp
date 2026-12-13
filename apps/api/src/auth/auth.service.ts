@@ -7,7 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import { randomBytes, randomInt } from 'crypto';
+import { randomBytes } from 'crypto';
 import { PrismaService } from '../common/prisma/prisma.service';
 import type {
   ForgotPasswordDto,
@@ -26,24 +26,21 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
-    const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    const email = dto.email.trim().toLowerCase();
+    const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
       throw new ConflictException('An account with this email already exists');
     }
 
     const passwordHash = await bcrypt.hash(dto.password, 12);
-    const otp = String(randomInt(100000, 999999));
-    const otpCodeHash = await bcrypt.hash(otp, 10);
-    const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
     const user = await this.prisma.user.create({
       data: {
-        email: dto.email,
-        fullName: dto.fullName,
-        phone: dto.phone,
+        email,
+        fullName: dto.fullName.trim(),
+        phone: dto.phone?.trim(),
         passwordHash,
-        otpCodeHash,
-        otpExpiresAt,
+        isEmailVerified: true,
       },
       select: {
         id: true,
@@ -54,9 +51,14 @@ export class AuthService {
       },
     });
 
+    const accessToken = await this.signAccessToken(user.id, user.email, user.role);
+    const refreshToken = await this.createRefreshSession(user.id);
+
     return {
+      accessToken,
+      refreshToken,
       user,
-      message: 'Registration successful. Please verify your email with the OTP.',
+      message: 'Registration successful.',
     };
   }
 
@@ -88,7 +90,8 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
-    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    const email = dto.email.trim().toLowerCase();
+    const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || !user.isActive) {
       throw new UnauthorizedException('Invalid credentials');
     }

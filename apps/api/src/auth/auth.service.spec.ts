@@ -44,12 +44,13 @@ describe('AuthService', () => {
 
   it('registers a new user with hashed password', async () => {
     mockPrisma.user.findUnique.mockResolvedValue(null);
+    mockPrisma.refreshSession.create.mockResolvedValue({ id: 'sess-1' });
     mockPrisma.user.create.mockResolvedValue({
       id: 'usr-1',
       email: 'guest@example.com',
       fullName: 'Guest User',
       role: 'CUSTOMER',
-      isEmailVerified: false,
+      isEmailVerified: true,
     });
 
     const result = await authService.register({
