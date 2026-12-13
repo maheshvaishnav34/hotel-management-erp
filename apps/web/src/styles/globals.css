@@ -100,3 +100,19 @@
 .lime-glow {
   box-shadow: 0 0 28px -4px rgba(198, 255, 0, 0.45);
 }
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
