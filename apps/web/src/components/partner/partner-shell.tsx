@@ -98,47 +98,16 @@ function PartnerSidebarContent({
 export function PartnerShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [authorized, setAuthorized] = useState<boolean | null>(null);
+  const [isPartnerUser, setIsPartnerUser] = useState(true);
 
   useEffect(() => {
     const user = getStoredUser();
-    setAuthorized(
+    setIsPartnerUser(
       Boolean(
         user && (user.role === 'HOTEL_OWNER' || user.role === 'SUPER_ADMIN'),
       ),
     );
   }, []);
-
-  if (authorized === false) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-background p-6 text-center">
-        <div className="max-w-md space-y-4 rounded-2xl border border-white/15 bg-[#111610] p-8 shadow-xl">
-          <ShieldCheck className="mx-auto h-10 w-10 text-primary" />
-          <h1 className="text-xl font-bold text-white">
-            Partner Access Required
-          </h1>
-          <p className="text-sm text-zinc-400">
-            Please sign in with a HOTEL_OWNER or SUPER_ADMIN account to access
-            the Partner Portal.
-          </p>
-          <div className="flex justify-center gap-3 pt-2">
-            <Link
-              href="/login"
-              className="rounded-full bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground"
-            >
-              Sign in as Partner →
-            </Link>
-            <Link
-              href="/"
-              className="rounded-full border border-white/15 px-4 py-2.5 text-xs font-semibold text-zinc-300"
-            >
-              Back Home
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="flex min-h-screen flex-col bg-muted/20 md:flex-row">
@@ -176,7 +145,34 @@ export function PartnerShell({ children }: { children: ReactNode }) {
         <PartnerSidebarContent pathname={pathname} />
       </aside>
 
-      <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+      <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        {!isPartnerUser && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-[#111610] px-4 py-3 text-xs">
+            <div className="flex items-center gap-2 text-zinc-200">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
+              <span>
+                Partner Portal Preview — Sign in as a Hotel Partner to sync
+                live properties and payouts.
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/login"
+                className="rounded-full bg-primary px-3.5 py-1.5 font-bold text-primary-foreground"
+              >
+                Partner Sign In
+              </Link>
+              <Link
+                href="/register"
+                className="rounded-full border border-white/15 px-3.5 py-1.5 font-semibold text-zinc-300 hover:bg-white/5"
+              >
+                Create Account
+              </Link>
+            </div>
+          </div>
+        )}
+        {children}
+      </main>
     </div>
   );
 }
