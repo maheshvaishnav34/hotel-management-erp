@@ -29,8 +29,8 @@ export function Footer() {
             <h3 className="mb-3 text-sm font-semibold">For Partners</h3>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li><Link href="/partner" className="hover:text-foreground">Partner Portal</Link></li>
-              <li><Link href="/register" className="hover:text-foreground">List Your Property</Link></li>
-              <li><Link href="/my-bookings" className="hover:text-foreground">Manage Bookings</Link></li>
+              <li><Link href="/partner/onboarding" className="hover:text-foreground">List Your Property</Link></li>
+              <li><Link href="/partner/bookings" className="hover:text-foreground">Manage Bookings</Link></li>
             </ul>
           </div>
 

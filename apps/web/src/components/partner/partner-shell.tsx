@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   BedDouble,
@@ -97,17 +97,38 @@ function PartnerSidebarContent({
 
 export function PartnerShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isPartnerUser, setIsPartnerUser] = useState(true);
+  const [authorized, setAuthorized] = useState<boolean | null>(null);
 
   useEffect(() => {
     const user = getStoredUser();
-    setIsPartnerUser(
-      Boolean(
-        user && (user.role === 'HOTEL_OWNER' || user.role === 'SUPER_ADMIN'),
-      ),
+    const isPartner = Boolean(
+      user && (user.role === 'HOTEL_OWNER' || user.role === 'SUPER_ADMIN'),
     );
-  }, []);
+    if (!isPartner) {
+      setAuthorized(false);
+      router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
+      return;
+    }
+    setAuthorized(true);
+  }, [pathname, router]);
+
+  if (authorized !== true) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background p-6 text-center">
+        <div className="space-y-3 rounded-2xl border border-white/15 bg-[#111610] p-8 shadow-xl">
+          <ShieldCheck className="mx-auto h-9 w-9 text-primary" />
+          <p className="text-sm font-semibold text-white">
+            Partner Login Required
+          </p>
+          <p className="text-xs text-zinc-400">
+            Redirecting to sign in...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-muted/20 md:flex-row">
@@ -145,34 +166,7 @@ export function PartnerShell({ children }: { children: ReactNode }) {
         <PartnerSidebarContent pathname={pathname} />
       </aside>
 
-      <main className="flex-1 p-4 sm:p-6 lg:p-8">
-        {!isPartnerUser && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-[#111610] px-4 py-3 text-xs">
-            <div className="flex items-center gap-2 text-zinc-200">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
-              <span>
-                Partner Portal Preview — Sign in as a Hotel Partner to sync
-                live properties and payouts.
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Link
-                href="/login"
-                className="rounded-full bg-primary px-3.5 py-1.5 font-bold text-primary-foreground"
-              >
-                Partner Sign In
-              </Link>
-              <Link
-                href="/register"
-                className="rounded-full border border-white/15 px-3.5 py-1.5 font-semibold text-zinc-300 hover:bg-white/5"
-              >
-                Create Account
-              </Link>
-            </div>
-          </div>
-        )}
-        {children}
-      </main>
+      <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
     </div>
   );
 }
